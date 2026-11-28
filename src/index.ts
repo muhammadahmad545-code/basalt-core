@@ -36,3 +36,8 @@ export * from './fx/Skeleton';
 export * from './fx/TabBar';
 export * from './ui/Badge';
 export * from './fx/SlotTabs';
+export { contrast, ensureContrast, hexToHsv, hsvToHex, mix, normalizeHex, onColor, parseHex, toHex } from './theme/color';
+export { loadFamily, loadAllFamilies, isFamilyLoaded } from './theme/fontFaces';
+export * from './appearance/AppearanceScreen';
+export * from './appearance/ColorPicker';
+export { useSurfaceStyle } from './ui/Card';

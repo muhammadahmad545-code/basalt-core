@@ -18,7 +18,7 @@ export interface ButtonProps {
 }
 
 export function Button({ label, onPress, variant = 'primary', size = 'md', icon: Icon, loading, disabled, style }: ButtonProps) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius, spacing, font } = useTheme();
   const bg = { primary: colors.accent, secondary: colors.surface, ghost: 'transparent', danger: colors.dangerSoft }[variant];
   const fg = { primary: colors.onAccent, secondary: colors.text, ghost: colors.accent, danger: colors.danger }[variant];
   return (
@@ -47,7 +47,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon:
     >
       {loading ? <ActivityIndicator size="small" color={fg} /> : Icon ? <Icon size={17} color={fg} strokeWidth={2.1} /> : null}
       <View style={{ flexShrink: 1 }}>
-        <Text variant="bodyStrong" numberOfLines={1} style={{ color: fg, fontFamily: 'Inter_600SemiBold' }}>
+        <Text variant="bodyStrong" numberOfLines={1} style={{ color: fg, ...font(600) }}>
           {label}
         </Text>
       </View>

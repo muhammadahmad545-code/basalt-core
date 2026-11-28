@@ -1,6 +1,6 @@
 {
   "name": "@basalt/core",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "Shared foundation for the Basalt apps: theme, UI kit, settings storage and the GitHub-release self-updater.",
   "license": "MIT",
   "author": "Muhammad Ahmad",
@@ -16,30 +16,33 @@
     "test": "tsx --test src/**/*.test.ts"
   },
   "dependencies": {
-    "@expo-google-fonts/inter": "^0.4.2"
+    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/lora": "^0.4.2",
+    "@expo-google-fonts/manrope": "^0.4.3",
+    "@expo-google-fonts/space-grotesk": "^0.4.1"
   },
   "peerDependencies": {
     "expo": ">=58",
     "expo-application": "*",
+    "expo-device": "*",
     "expo-file-system": "*",
     "expo-font": "*",
     "expo-haptics": "*",
     "expo-intent-launcher": "*",
+    "expo-local-authentication": "*",
+    "expo-router": "*",
     "expo-sqlite": "*",
     "lucide-react-native": "*",
     "react": "*",
     "react-native": "*",
     "react-native-reanimated": "*",
     "react-native-safe-area-context": "*",
-    "react-native-svg": "*",
-    "expo-local-authentication": "*",
-    "expo-router": "*",
-    "expo-device": "*"
+    "react-native-svg": "*"
   },
   "devDependencies": {
+    "@types/react": "~19.3.0",
     "tsx": "^4.20.0",
-    "typescript": "~6.0.3",
-    "@types/react": "~19.3.0"
+    "typescript": "~6.0.3"
   },
   "peerDependenciesMeta": {
     "expo-local-authentication": {
