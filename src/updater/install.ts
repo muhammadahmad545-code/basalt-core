@@ -1,84 +1,54 @@
-import { Directory, File, Paths } from 'expo-file-system';
-import * as IntentLauncher from 'expo-intent-launcher';
 import { Platform } from 'react-native';
 import { UserFacingError } from '../utils/errors';
 import type { UpdateInfo } from './github';
+import { UpdaterNative } from './native';
 
-const FLAG_GRANT_READ_URI_PERMISSION = 0x00000001;
-const FLAG_ACTIVITY_NEW_TASK = 0x10000000;
-
-function updatesDir(): Directory {
-  const dir = new Directory(Paths.cache, 'updates');
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-  return dir;
+function native() {
+  if (Platform.OS !== 'android' || !UpdaterNative) throw new UserFacingError('unsupported', 'In-app updates are only available on Android.');
+  return UpdaterNative;
 }
 
-/** Remove APKs left over from earlier updates so they do not pile up in the cache. */
+/** Remove downloaded updates, e.g. once the app has been updated. */
 export function clearDownloadedUpdates(): void {
   try {
-    const dir = new Directory(Paths.cache, 'updates');
-    if (dir.exists) dir.delete();
+    UpdaterNative?.clearAll();
   } catch {
     // Best effort.
   }
 }
 
 /**
- * Download the release APK and verify it before anyone is asked to install it.
- * Size is always checked; SHA-256 is checked whenever the release publishes one.
+ * Hands the download to Android's DownloadManager. It keeps going when the person leaves the app or
+ * the phone sleeps, with progress in the notification shade.
  */
-export async function downloadUpdate(
-  update: UpdateInfo,
-  onProgress?: (fraction: number) => void,
-  signal?: AbortSignal,
-): Promise<File> {
-  if (Paths.availableDiskSpace < update.sizeBytes * 2) {
-    throw new UserFacingError('no-space', 'Not enough free storage to download the update.');
-  }
-  const target = new File(updatesDir(), `update-${update.version}.apk`);
-  if (target.exists) target.delete();
-
-  let file: File;
+export function startDownload(update: UpdateInfo, appName: string, test = false): void {
   try {
-    file = await File.downloadFileAsync(update.apkUrl, target, {
-      idempotent: true,
-      signal,
-      onProgress: ({ bytesWritten, totalBytes }) => {
-        const total = totalBytes > 0 ? totalBytes : update.sizeBytes;
-        if (total > 0) onProgress?.(Math.min(1, bytesWritten / total));
-      },
-    });
+    native().enqueue(update.apkUrl, update.apkName || `update-${update.version}.apk`, `Updating ${appName}`, update.version, update.sizeBytes, update.sha256, test);
   } catch (cause) {
-    if (signal?.aborted) throw new UserFacingError('cancelled', 'Download cancelled.');
-    throw new UserFacingError('download-failed', 'Could not download the update. Check your connection and try again.', { cause });
+    if (cause instanceof UserFacingError) throw cause;
+    throw new UserFacingError('download-failed', 'Could not start the download. Check your connection and try again.', { cause });
   }
-
-  if (update.sizeBytes > 0 && file.size !== update.sizeBytes) {
-    file.delete();
-    throw new UserFacingError('size-mismatch', 'The download was incomplete. Please try again.');
-  }
-  if (update.sha256) {
-    const actual = (await file.digest('SHA-256')).toLowerCase();
-    if (actual !== update.sha256) {
-      file.delete();
-      throw new UserFacingError('checksum-mismatch', 'The downloaded update failed its integrity check and was discarded.');
-    }
-  }
-  return file;
 }
 
-/** Hand the verified APK to Android's package installer. The user confirms the install there. */
-export async function installUpdate(file: File): Promise<void> {
-  if (Platform.OS !== 'android') {
-    throw new UserFacingError('unsupported', 'In-app updates are only available on Android.');
+/** Opens Android's installer for the verified download. The person confirms the install there. */
+export async function installUpdate(): Promise<void> {
+  const n = native();
+  if (!n.canInstall()) {
+    n.openInstallSettings();
+    throw new UserFacingError('needs-permission', 'Allow this app to install updates in the screen that opened, then come back and tap Install update.');
   }
   try {
-    await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
-      data: file.contentUri,
-      type: 'application/vnd.android.package-archive',
-      flags: FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK,
-    });
+    n.install();
   } catch (cause) {
-    throw new UserFacingError('install-failed', 'Could not open the installer. Allow this app to install updates in Settings, then try again.', { cause });
+    throw new UserFacingError('install-failed', 'Could not open the installer. Download the update again and try once more.', { cause });
+  }
+}
+
+/** Installed app size in bytes (0 when unknown). */
+export function installedSize(): number {
+  try {
+    return UpdaterNative?.installedSize() ?? 0;
+  } catch {
+    return 0;
   }
 }

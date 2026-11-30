@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["dev.basalt.core.updater.BasaltUpdaterModule"]
+  }
+}

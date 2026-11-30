@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <application>
+    <!-- Shares a downloaded update with Android's installer. Own class so it never clashes with other providers. -->
+    <provider
+      android:name="dev.basalt.core.updater.UpdateFileProvider"
+      android:authorities="${applicationId}.basalt.updates"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/basalt_update_paths" />
+    </provider>
+    <!-- DownloadManager tells the app directly when its download ends, even while the app is closed. -->
+    <receiver android:name="dev.basalt.core.updater.UpdateDoneReceiver" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>
